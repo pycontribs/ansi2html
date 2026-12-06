@@ -51,6 +51,32 @@ _here = dirname(abspath(__file__))
 class TestAnsi2HTML:
     maxDiff = None
 
+    def test_empty_sgr_parameters(self) -> None:
+        for parameters, expected in (
+            (";31", '<span class="ansi31">text</span>'),
+            ("1;;31", '<span class="ansi31">text</span>'),
+            ("31;;1", '<span class="ansi1">text</span>'),
+            ("31;", "text"),
+        ):
+            ansi = "\x1b[" + parameters + "mtext"
+            assert Ansi2HTMLConverter().convert(ansi, full=False) == expected
+
+    @patch.dict("ansi2html.style.truecolor_rules", clear=True)
+    def test_empty_extended_color_parameters(self) -> None:
+        for parameters, expected in (
+            ("38;2;;255;0", '<span class="ansi38-000255000">text</span>'),
+            ("48;2;255;;0", '<span class="ansi48-255000000">text</span>'),
+            ("38;5;", '<span class="ansi38-0">text</span>'),
+        ):
+            ansi = "\x1b[" + parameters + "mtext"
+            assert Ansi2HTMLConverter().convert(ansi, full=False) == expected
+
+    @patch.dict("ansi2html.style.truecolor_rules", clear=True)
+    def test_colon_color_space_remains_optional(self) -> None:
+        ansi = "\x1b[38:2::0:255:0mtext"
+        expected = '<span class="ansi38-000255000">text</span>'
+        assert Ansi2HTMLConverter().convert(ansi, full=False) == expected
+
     def test_linkify(self) -> None:
         ansi = "http://threebean.org#foobar"
         target = '<a href="http://threebean.org#foobar">http://threebean.org#foobar</a>'

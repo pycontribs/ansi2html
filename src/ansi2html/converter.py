@@ -462,12 +462,13 @@ class Ansi2HTMLConverter:
             while True:
                 param_len = len(params)
                 params = params.replace("::", ":")
-                params = params.replace(";;", ";")
                 if len(params) == param_len:
                     break
 
             try:
-                params = [int(x) for x in re.split("[;:]", params)]
+                params = [
+                    int(x) if x else ANSI_FULL_RESET for x in re.split("[;:]", params)
+                ]
             except ValueError:
                 params = [ANSI_FULL_RESET]
 
