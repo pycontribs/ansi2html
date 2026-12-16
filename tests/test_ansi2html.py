@@ -93,6 +93,31 @@ class TestAnsi2HTML:
         html = Ansi2HTMLConverter(escaped=False).convert(ansi)
         assert target in html
 
+    def test_osc_title_stripped(self) -> None:
+        bel_ansi = "\x1b]0;ssd@lerman: ~\x07ssd@lerman:~$"
+        assert Ansi2HTMLConverter().convert(bel_ansi, full=False) == "ssd@lerman:~$"
+
+        st_ansi = "\x1b]2;window title\x1b\\prompt$ "
+        assert Ansi2HTMLConverter().convert(st_ansi, full=False) == "prompt$ "
+
+    def test_osc_stripped_with_sgr_and_osc_link(self) -> None:
+        ansi = (
+            "\x1b]0;title\x07"
+            "\x1b[32muser@host\x1b[0m "
+            "\x1b]8;;https://example.com\x07link\x1b]8;;\x07"
+        )
+        expected = (
+            '<span class="ansi32">user@host</span> '
+            '<a href="https://example.com">link</a>'
+        )
+        assert Ansi2HTMLConverter().convert(ansi, full=False) == expected
+
+        unclosed = "\x1b]0;unclosed\x1b[31mred\x1b[0m"
+        assert (
+            Ansi2HTMLConverter().convert(unclosed, full=False)
+            == '\x1b]0;unclosed<span class="ansi31">red</span>'
+        )
+
     def test_conversion(self) -> None:
         for input_filename, expected_output_filename in (
             ("ansicolor.txt", "ansicolor.html"),
