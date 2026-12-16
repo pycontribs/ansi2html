@@ -335,6 +335,7 @@ class Ansi2HTMLConverter:
             r"(((((https?|ftps?|gopher|telnet|nntp)://)|(mailto:|news:)).*))"
         )
         self.osc_link_re = re.compile("\033\\]8;;(.*?)\007(.*?)\033\\]8;;\007")
+        self.osc_re = re.compile(r"\033\][^\007\033\n]*(?:\007|\033\\)")
 
     def do_linkify(self, line: str) -> str:
         if not isinstance(line, str):
@@ -433,6 +434,7 @@ class Ansi2HTMLConverter:
             if isinstance(part, OSC_Link):
                 yield part
             else:
+                part = self.osc_re.sub("", part)
                 yield from self._handle_ansi_code(part, styles_used, state)
         if state.inside_span:
             if self.latex:
